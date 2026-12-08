@@ -10,6 +10,12 @@ AKapsMeleeEnemy::AKapsMeleeEnemy()
 	GetCharacterMovement()->MaxWalkSpeed = 260.0f;
 }
 
+void AKapsMeleeEnemy::ApplyProfile(const FKapsEnemyRow& Row)
+{
+    Super::ApplyProfile(Row);
+    AttackDamage=Row.Damage; AttackRange=Row.Reach; AttackCooldown=Row.Cooldown;
+}
+
 bool AKapsMeleeEnemy::CanAttack() const
 {
 	return !IsDead() && !bAttackOnCooldown;
@@ -32,6 +38,7 @@ bool AKapsMeleeEnemy::TryAttack(AActor* Target)
 		return false;
 	}
 
+    PlayProfileStrike();
 	UGameplayStatics::ApplyDamage(
 		Target,
 		AttackDamage,

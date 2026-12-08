@@ -2,3 +2,4 @@
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
 Plugins\Sentry\Source\ThirdParty\CLI\* filter=lfs diff=lfs merge=lfs -text
+Builds/KapsWorldDemo-2026-11-09/KapsWorldDemo-2026-11-09.zip filter=lfs diff=lfs merge=lfs -text

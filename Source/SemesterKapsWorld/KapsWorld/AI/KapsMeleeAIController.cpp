@@ -3,6 +3,7 @@
 
 #include "KapsWorld/AI/KapsMeleeEnemy.h"
 #include "Kismet/GameplayStatics.h"
+#include "Navigation/PathFollowingComponent.h"
 #include "TimerManager.h"
 
 void AKapsMeleeAIController::OnPossess(APawn* InPawn)
@@ -25,6 +26,7 @@ void AKapsMeleeAIController::OnPossess(APawn* InPawn)
 void AKapsMeleeAIController::OnUnPossess()
 {
 	GetWorldTimerManager().ClearTimer(AIUpdateTimer);
+	bIsChasing = false;
 
 	Super::OnUnPossess();
 }
@@ -47,7 +49,17 @@ void AKapsMeleeAIController::UpdateAI()
 		return;
 	}
 
-	const float DistanceToPlayer =
+	if (FVector::DistSquared2D(HomeLocation, PlayerPawn->GetActorLocation()) > FMath::Square(Enemy->PatrolRadius) ||
+        FVector::DistSquared2D(HomeLocation, Enemy->GetActorLocation()) > FMath::Square(Enemy->PatrolRadius))
+    {
+        ClearFocus(EAIFocusPriority::Gameplay);
+        if (FVector::DistSquared2D(HomeLocation, Enemy->GetActorLocation()) > FMath::Square(HomeAcceptanceRadius))
+            MoveToLocation(HomeLocation, HomeAcceptanceRadius);
+        else StopMovement();
+        bIsChasing = false;
+        return;
+    }
+    const float DistanceToPlayer =
 		FVector::Dist(Enemy->GetActorLocation(), PlayerPawn->GetActorLocation());
 
 	const bool bPlayerInDetectionRange = DistanceToPlayer <= DetectionRange;
@@ -56,8 +68,9 @@ void AKapsMeleeAIController::UpdateAI()
 
 	const float CurrentTime = GetWorld()->GetTimeSeconds();
 
-	if (bCanSeePlayer)
-	{
+    if (CurrentTime<RetreatUntil) return;
+    if (bCanSeePlayer)
+    {
 		LastKnownPlayerLocation = PlayerPawn->GetActorLocation();
 		LastSeenPlayerTime = CurrentTime;
 
@@ -66,16 +79,32 @@ void AKapsMeleeAIController::UpdateAI()
 		if (DistanceToPlayer <= Enemy->GetAttackRange())
 		{
 			StopMovement();
-			Enemy->TryAttack(PlayerPawn);
+			bIsChasing = false;
+            if (Enemy->TryAttack(PlayerPawn))
+            {
+                const FVector Away=(Enemy->GetActorLocation()-PlayerPawn->GetActorLocation()).GetSafeNormal2D();
+                const FVector Point=Enemy->GetActorLocation()+Away*RetreatDistance;
+                if (FVector::Dist2D(HomeLocation,Point)<Enemy->PatrolRadius)
+                {
+                    if (CurrentTime>=NextDash && DashSpeed>0)
+                    {
+                        Enemy->LaunchCharacter(Away*DashSpeed,true,false);
+                        NextDash=CurrentTime+DashCooldown;
+                    }
+                    MoveToLocation(Point,20.f);
+                    RetreatUntil=CurrentTime+.55f;
+                }
+            }
 		}
 		else if (!bIsChasing)
 		{
-			MoveToActor(
-	PlayerPawn,
-	Enemy->GetAttackRange() * 0.8f,
-	false
-);
-			bIsChasing = true;
+            if (CurrentTime>=NextDash && DistanceToPlayer<Enemy->GetAttackRange()+200 && DashSpeed>0)
+            {
+                Enemy->LaunchCharacter((PlayerPawn->GetActorLocation()-Enemy->GetActorLocation()).GetSafeNormal2D()*DashSpeed,true,false);
+                NextDash=CurrentTime+DashCooldown;
+            }
+            bIsChasing = MoveToActor(PlayerPawn, Enemy->GetAttackRange() * 0.8f, false)
+				== EPathFollowingRequestResult::RequestSuccessful;
 		}
 
 		return;

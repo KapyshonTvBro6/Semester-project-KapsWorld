@@ -77,7 +77,9 @@ void AKapsEnemyProjectile::OnProjectileHit(
     const FHitResult& Hit
 )
 {
-    if (IsValid(OtherActor) && OtherActor != GetOwner())
+    if (IsActorBeingDestroyed() || OtherActor == GetOwner()) return;
+    Collision->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    if (IsValid(OtherActor))
     {
         UGameplayStatics::ApplyDamage(
             OtherActor,

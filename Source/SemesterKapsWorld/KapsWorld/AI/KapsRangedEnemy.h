@@ -13,6 +13,7 @@ class SEMESTERKAPSWORLD_API AKapsRangedEnemy : public AKapsEnemyBase
 
 public:
 	AKapsRangedEnemy();
+    virtual void ApplyProfile(const FKapsEnemyRow& Row) override;
 	
 	virtual void BeginPlay() override;
 

@@ -111,27 +111,27 @@ public:
 	/** Цветная шкала камня: от тёмных пор к светлым (4 опорных цвета, sRGB как на странице). */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет 1 (тёмный)"))
-	FLinearColor ColorDark;
+	FLinearColor ColorDark = FLinearColor::FromSRGBColor(FColor(0x22, 0x1f, 0x1d));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет 2"))
-	FLinearColor ColorMid;
+	FLinearColor ColorMid = FLinearColor::FromSRGBColor(FColor(0x4c, 0x47, 0x43));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет 3"))
-	FLinearColor ColorLight;
+	FLinearColor ColorLight = FLinearColor::FromSRGBColor(FColor(0x7c, 0x74, 0x6c));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет 4 (светлый)"))
-	FLinearColor ColorBright;
+	FLinearColor ColorBright = FLinearColor::FromSRGBColor(FColor(0xb7, 0xac, 0xa1));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет мха"))
-	FLinearColor MossColor;
+	FLinearColor MossColor = FLinearColor::FromSRGBColor(FColor(0x4d, 0x70, 0x38));
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Kitsune|Цвет",
 		meta = (DisplayName = "Цвет вен"))
-	FLinearColor VeinColor;
+	FLinearColor VeinColor = FLinearColor::FromSRGBColor(FColor(0xd8, 0xd8, 0xd8));
 
 public:
 	/** Взять настройки встроенного пресета. */

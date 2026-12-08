@@ -3,6 +3,9 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "KapsWorld/AI/KapsEnemyProjectile.h"
 #include "TimerManager.h"
+#include "GameFramework/PlayerController.h"
+#include "Kismet/GameplayStatics.h"
+#include "KapsWorld/UI/KapsDemoFlow.h"
 
 AKapsBossEnemy::AKapsBossEnemy()
 {
@@ -40,9 +43,15 @@ float AKapsBossEnemy::TakeDamage(
 	return AppliedDamage;
 }
 
+void AKapsBossEnemy::ApplyProfile(const FKapsEnemyRow& Row)
+{
+    Super::ApplyProfile(Row);
+    HeavyDamage=Row.Damage; HeavyReach=Row.Reach; PhaseOneAttackCooldown=Row.Cooldown; if (Row.AttackMontage) HeavyMontage=Row.AttackMontage;
+}
+
 bool AKapsBossEnemy::CanAttack() const
 {
-	return !IsDead() && !bAttackOnCooldown;
+    return !IsDead() && !bAttackOnCooldown && !IsCommitted();
 }
 
 bool AKapsBossEnemy::TryRangedAttack(AActor* Target)
@@ -98,6 +107,60 @@ bool AKapsBossEnemy::TryRangedAttack(AActor* Target)
 	);
 
 	return true;
+}
+
+bool AKapsBossEnemy::IsCommitted() const
+{
+    return bWindingUp || (GetWorld() && GetWorld()->GetTimeSeconds()<StunnedUntil);
+}
+
+bool AKapsBossEnemy::BeginHeavyAttack(APawn* Target)
+{
+    if (!CanAttack() || !IsValid(Target) || GetDistanceTo(Target)>HeavyReach) return false;
+    HeavyTarget=Target; bWindingUp=true; Elapsed=0; Held=0; bPressStarted=false;
+    if (HeavyMontage) PlayAnimMontage(HeavyMontage);
+    else PlayProfileStrike();
+    GetWorld()->GetSubsystem<UKapsDemoFlow>()->ShowChallenge(this,FText::FromString(TEXT("Зажми R · парирование")));
+    return true;
+}
+
+void AKapsBossEnemy::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    if (!bWindingUp) return;
+    auto* Flow=GetWorld()->GetSubsystem<UKapsDemoFlow>();
+    auto* Target=HeavyTarget.Get();
+    auto* PC=Target ? Cast<APlayerController>(Target->GetController()) : nullptr;
+    Elapsed+=Dt;
+    if (PC && Flow->Screen==EKapsDemoScreen::Playing && !Flow->HasItemPanel())
+    {
+        if (PC->WasInputKeyJustPressed(EKeys::R)) bPressStarted=true;
+        if (!PC->IsInputKeyDown(EKeys::R)) { bPressStarted=false; Held=0; }
+        if (bPressStarted) Held+=Dt;
+    }
+    else { bPressStarted=false;Held=0; }
+    const bool InReach=Target && GetDistanceTo(Target)<=HeavyReach && GetController() && GetController()->LineOfSightTo(Target);
+    const bool Parried=InReach && Held>=FMath::Clamp(HoldSeconds,.05f,FMath::Max(.1f,Windup));
+    if (!Parried && !IsDead() && PC && Elapsed<Windup && Flow->Screen==EKapsDemoScreen::Playing) return;
+    bWindingUp=false;HeavyTarget.Reset();
+    Flow->ShowChallenge(this,FText::GetEmpty());
+    if (IsDead() || !PC || Flow->Screen!=EKapsDemoScreen::Playing) return;
+    bAttackOnCooldown=true;
+    GetWorldTimerManager().SetTimer(AttackCooldownTimer,this,&AKapsBossEnemy::ResetAttackCooldown,FMath::Max(.1f,PhaseOneAttackCooldown),false);
+    if (Parried)
+    {
+        StunnedUntil=GetWorld()->GetTimeSeconds()+StunSeconds;
+        if (HeavyMontage) StopAnimMontage(HeavyMontage);
+        Flow->NotifyPickup(FText::FromString(TEXT("Удар отражён. Страж оглушён!")));
+    }
+    else if (InReach) UGameplayStatics::ApplyDamage(Target,HeavyDamage,GetController(),this,nullptr);
+}
+
+void AKapsBossEnemy::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (bWindingUp && GetWorld())
+        if (auto* Flow=GetWorld()->GetSubsystem<UKapsDemoFlow>()) Flow->ShowChallenge(this,FText::GetEmpty());
+    Super::EndPlay(Reason);
 }
 
 void AKapsBossEnemy::EnterPhaseTwo()

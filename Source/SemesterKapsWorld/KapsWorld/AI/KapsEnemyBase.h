@@ -4,9 +4,13 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
 #include "KapsWorld/AI/KapsResourceTypes.h"
+#include "KapsWorld/AI/KapsEnemyRow.h"
 #include "KapsEnemyBase.generated.h"
 
 class AController;
+class UProgressBar;
+class UTextRenderComponent;
+class UWidgetComponent;
 struct FDamageEvent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_TwoParams(
@@ -30,6 +34,7 @@ class SEMESTERKAPSWORLD_API AKapsEnemyBase : public ACharacter
 
 public:
 	AKapsEnemyBase();
+	virtual void Tick(float DeltaSeconds) override;
 
 	virtual float TakeDamage(
 		float DamageAmount,
@@ -40,6 +45,11 @@ public:
 
 	UFUNCTION(BlueprintPure, Category = "Enemy|Health")
 	bool IsDead() const;
+    void ScaleSpawnHealth(float Multiplier);
+    virtual void ApplyProfile(const FKapsEnemyRow& Row);
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Enemy|Animation") TObjectPtr<UAnimMontage> StrikeMontage;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Enemy|Movement", meta=(ClampMin="100", Units="cm"))
+    float PatrolRadius = 720.f;
 
 	UFUNCTION(BlueprintPure, Category = "Enemy|Health")
 	float GetHealthPercent() const;
@@ -53,8 +63,32 @@ public:
 protected:
 	virtual void BeginPlay() override;
 
-	void Die();
+    void PlayProfileStrike();
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> IdleClip;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> WalkClip;
+    UPROPERTY(Transient) TObjectPtr<UAnimSequence> StrikeClip;
+    UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> StaticBody;
+    float StrikeEndsAt=0;
+    bool bWalkingPose=false;
+    void Die();
 	void SpawnResourceDrops();
+	void SpawnResourceDrop(const FKapsResourceDrop& Drop);
+	void UpdateHealthDisplay();
+	void FaceHealthDisplayToCamera();
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy|Health")
+	TObjectPtr<UTextRenderComponent> HealthText;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy|Health")
+	TObjectPtr<UWidgetComponent> HealthBar;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Death",
+		meta = (ClampMin = "0.1", Units = "s"))
+	float DeathSinkDuration = 1.2f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Death",
+		meta = (ClampMin = "0.0", Units = "cm"))
+	float DeathSinkDepth = 250.0f;
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Enemy|Health",
 		meta = (ClampMin = "1.0"))
@@ -62,6 +96,10 @@ protected:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Loot")
 	TArray<FKapsResourceDrop> ResourceDrops;
+
+	/** Default payout when ResourceDrops does not have a Silver entry. Set to zero to disable. */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Loot", meta = (ClampMin = "0"))
+	int32 DefaultSilverDrop = 10;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Enemy|Loot",
 		meta = (ClampMin = "0.0", Units = "cm"))
@@ -72,4 +110,9 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Enemy|Health")
 	bool bIsDead = false;
+
+private:
+	UPROPERTY(Transient) TObjectPtr<UProgressBar> HealthBarWidget;
+	FVector DeathStartLocation = FVector::ZeroVector;
+	float DeathElapsed = 0.0f;
 };

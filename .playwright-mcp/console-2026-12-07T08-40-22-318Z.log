@@ -1,0 +1,2 @@
+[    2720ms] [ERROR] Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin @ https://cdn.cookielaw.org/scripttemplates/otSDKStub.js:1
+[    2955ms] [WARNING] Allow attribute will take precedence over 'allowfullscreen'. @ https://sketchfab.com/3d-models/stylized-medieval-bed-d958bb9c5df448bd81d72bab7a2d3de4:345

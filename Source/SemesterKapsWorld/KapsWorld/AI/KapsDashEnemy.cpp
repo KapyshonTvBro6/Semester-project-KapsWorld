@@ -3,6 +3,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "TimerManager.h"
+#include "Engine/OverlapResult.h"
 
 AKapsDashEnemy::AKapsDashEnemy()
 {
@@ -53,6 +54,11 @@ bool AKapsDashEnemy::StartDash(AActor* Target)
 
 void AKapsDashEnemy::PerformDash()
 {
+    if (IsDead() || !bIsDashing)
+    {
+        return;
+    }
+
     LaunchCharacter(DashDirection * DashSpeed, true, false);
 
     GetWorldTimerManager().SetTimer(
@@ -66,36 +72,41 @@ void AKapsDashEnemy::PerformDash()
 
 void AKapsDashEnemy::EndDash()
 {
+    if (IsDead() || !bIsDashing)
+    {
+        return;
+    }
+
     GetCharacterMovement()->StopMovementImmediately();
 
-    if (IsValid(DashTarget))
+    TArray<FOverlapResult> Targets;
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(KapsDashImpact), false, this);
+    GetWorld()->OverlapMultiByObjectType(Targets, GetActorLocation(), FQuat::Identity,
+        FCollisionObjectQueryParams(ECC_Pawn), FCollisionShape::MakeSphere(DashHitRange), Query);
+    TSet<AActor*> Damaged;
+    for (const FOverlapResult& Overlap : Targets)
     {
-        const float DistanceToTarget = FVector::Dist2D(
-            GetActorLocation(),
-            DashTarget->GetActorLocation()
-        );
-
-        if (DistanceToTarget <= DashHitRange)
-        {
-            UGameplayStatics::ApplyDamage(
-                DashTarget,
-                DashDamage,
-                GetController(),
-                this,
-                nullptr
-            );
-        }
+        APawn* Victim = Cast<APawn>(Overlap.GetActor());
+        if (!Victim || Victim == this || Damaged.Contains(Victim)) continue;
+        FHitResult Block;
+        if (GetWorld()->LineTraceSingleByChannel(Block, GetActorLocation(), Victim->GetActorLocation(), ECC_Visibility, Query)
+            && Block.GetActor() != Victim) continue;
+        Damaged.Add(Victim);
+        UGameplayStatics::ApplyDamage(Victim, DashDamage, GetController(), this, nullptr);
     }
 
     bIsDashing = false;
 
-    GetWorldTimerManager().SetTimer(
-        CooldownTimer,
-        this,
-        &AKapsDashEnemy::ResetDashCooldown,
-        DashCooldown,
-        false
-    );
+    if (!IsDead())
+    {
+        GetWorldTimerManager().SetTimer(
+            CooldownTimer,
+            this,
+            &AKapsDashEnemy::ResetDashCooldown,
+            DashCooldown,
+            false
+        );
+    }
 }
 
 void AKapsDashEnemy::ResetDashCooldown()

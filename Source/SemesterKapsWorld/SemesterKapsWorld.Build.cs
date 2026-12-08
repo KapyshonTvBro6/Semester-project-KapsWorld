@@ -21,6 +21,7 @@ public class SemesterKapsWorld : ModuleRules
 			"Niagara",
 			"UMG",
 			"Slate",
+			"SlateCore",
 
 			// ADungeonGenerator: стены из UProceduralMeshComponent
 			"ProceduralMeshComponent"

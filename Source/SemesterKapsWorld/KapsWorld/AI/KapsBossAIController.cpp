@@ -35,6 +35,7 @@ void AKapsBossAIController::UpdateAI()
 		return;
 	}
 
+    if (Boss->IsCommitted()) { StopMovement();return; }
 	APawn* PlayerPawn = UGameplayStatics::GetPlayerPawn(this, 0);
 
 	if (!IsValid(PlayerPawn))
@@ -42,7 +43,17 @@ void AKapsBossAIController::UpdateAI()
 		return;
 	}
 
-	const float DistanceToPlayer = FVector::Dist2D(
+	if (FVector::DistSquared2D(HomeLocation, PlayerPawn->GetActorLocation()) > FMath::Square(Boss->PatrolRadius) ||
+        FVector::DistSquared2D(HomeLocation, Boss->GetActorLocation()) > FMath::Square(Boss->PatrolRadius))
+    {
+        ClearFocus(EAIFocusPriority::Gameplay);
+        if (FVector::DistSquared2D(HomeLocation, Boss->GetActorLocation()) > FMath::Square(HomeAcceptanceRadius))
+            MoveToLocation(HomeLocation, HomeAcceptanceRadius);
+        else StopMovement();
+
+        return;
+    }
+    const float DistanceToPlayer = FVector::Dist2D(
 		Boss->GetActorLocation(),
 		PlayerPawn->GetActorLocation()
 	);
@@ -58,24 +69,14 @@ void AKapsBossAIController::UpdateAI()
 		LastSeenPlayerTime = CurrentTime;
 		SetFocus(PlayerPawn);
 
-		if (DistanceToPlayer > Boss->GetPreferredMaxRange())
+		if (DistanceToPlayer > Boss->HeavyReach)
 		{
-			MoveToActor(PlayerPawn, Boss->GetPreferredMaxRange() * 0.85f, false);
+			MoveToActor(PlayerPawn, Boss->HeavyReach * 0.8f, false);
 			return;
 		}
 
-		if (DistanceToPlayer < Boss->GetPreferredMinRange())
-		{
-			const FVector AwayDirection = (
-				Boss->GetActorLocation() - PlayerPawn->GetActorLocation()
-			).GetSafeNormal2D();
-
-			MoveToLocation(Boss->GetActorLocation() + AwayDirection * 350.0f, 80.0f);
-			return;
-		}
-
-		StopMovement();
-		Boss->TryRangedAttack(PlayerPawn);
+        StopMovement();
+        Boss->BeginHeavyAttack(PlayerPawn);
 		return;
 	}
 

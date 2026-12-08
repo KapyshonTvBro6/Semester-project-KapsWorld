@@ -12,6 +12,7 @@ class SEMESTERKAPSWORLD_API AKapsMeleeEnemy : public AKapsEnemyBase
 
 public:
 	AKapsMeleeEnemy();
+    virtual void ApplyProfile(const FKapsEnemyRow& Row) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Enemy|Attack")
 	bool TryAttack(AActor* Target);

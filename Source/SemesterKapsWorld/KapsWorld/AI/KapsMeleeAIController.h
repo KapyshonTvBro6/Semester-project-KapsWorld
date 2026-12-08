@@ -36,7 +36,11 @@ protected:
 	float LastSeenPlayerTime = 0.0f;
 	
 private:
-	bool bIsChasing = false;
+    UPROPERTY(EditDefaultsOnly,Category="AI|Footwork",meta=(ClampMin=".1")) float DashCooldown=3.f;
+    UPROPERTY(EditDefaultsOnly,Category="AI|Footwork",meta=(ClampMin="0")) float DashSpeed=550.f;
+    UPROPERTY(EditDefaultsOnly,Category="AI|Footwork",meta=(ClampMin="0")) float RetreatDistance=160.f;
+    float NextDash=0, RetreatUntil=0;
+    bool bIsChasing = false;
 	
 	FVector HomeLocation;
 	FTimerHandle AIUpdateTimer;

@@ -19,6 +19,12 @@ void AKapsRangedEnemy::BeginPlay()
 	GetCharacterMovement()->MaxWalkSpeed = MovementSpeed;
 }
 
+void AKapsRangedEnemy::ApplyProfile(const FKapsEnemyRow& Row)
+{
+    Super::ApplyProfile(Row);
+    AttackDamage=Row.Damage; AttackRange=Row.Reach; FireCooldown=Row.Cooldown;
+}
+
 bool AKapsRangedEnemy::CanAttack() const
 {
 	return !IsDead() && !bAttackOnCooldown;
@@ -75,6 +81,7 @@ bool AKapsRangedEnemy::TryRangedAttack(AActor* Target)
 		return false;
 	}
 
+    PlayProfileStrike();
 	Projectile->InitializeProjectile(
 		AttackDamage,
 		ProjectileSpeed,

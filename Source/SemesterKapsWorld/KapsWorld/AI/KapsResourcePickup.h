@@ -38,9 +38,16 @@ protected:
 	UPROPERTY(VisibleAnywhere, Category = "Resource")
 	TObjectPtr<UStaticMeshComponent> VisualMesh;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource")
 	FName ResourceId;
 
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Resource")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Resource", meta = (ClampMin = "1"))
 	int32 Amount = 1;
+
+public:
+	void TryCollect(AActor* OtherActor);
+
+private:
+
+	bool bCollected = false;
 };

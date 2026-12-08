@@ -7,10 +7,7 @@
 #include "Components/PointLightComponent.h"
 #include "EngineUtils.h"	// TActorIterator — нужен, чтобы найти старые маркеры в уровне
 
-// Маркеры старта/финиша помечаются этим тегом. При каждой генерации удаляются ВСЕ
-// огни с таким тегом во всём уровне, а не только те, что помнит список Markers:
-// список теряется при хот-релоде, компиляции Blueprint, PIE, загрузке сохранённого
-// уровня или если актор-генератор удалили и поставили заново.
+// Тег отличает маркеры от других огней, принадлежащих генератору.
 static const FName DungeonMarkerTag(TEXT("DungeonMarker"));
 
 // Встроенный набор комнат. Используется в двух местах: как значение по умолчанию
@@ -99,9 +96,26 @@ ADungeonGenerator::ADungeonGenerator()
 	Templates = MakeDefaultTemplates();
 }
 
+void ADungeonGenerator::PostLoad()
+{
+	Super::PostLoad();
+
+	// В старых картах размеры результата представлены только полями GridW/GridH.
+	if (GeneratedGridSize == FIntPoint::ZeroValue && HasValidGrid())
+	{
+		GeneratedGridSize = FIntPoint(GridW, GridH);
+	}
+}
+
+bool ADungeonGenerator::HasValidGrid() const
+{
+	return GridW > 0 && GridH > 0 && int64(GridW) * GridH == Grid.Num() &&
+		(GeneratedGridSize == FIntPoint::ZeroValue || GeneratedGridSize == FIntPoint(GridW, GridH));
+}
+
 uint8 ADungeonGenerator::GetGridValue(int32 X, int32 Y) const
 {
-	return InBounds(X, Y) ? Grid[Idx(X, Y)] : 0;
+	return HasValidGrid() && InBounds(X, Y) ? Grid[Idx(X, Y)] : 0;
 }
 
 // =====================================================================
@@ -127,6 +141,7 @@ void ADungeonGenerator::GenerateInternal()
 {
 	// --- шаг 1: сетка из нулей ---
 	Grid.SetNumZeroed(GridW * GridH);
+	GeneratedGridSize = FIntPoint(GridW, GridH);
 	RoomMap.Init(-1, GridW * GridH);
 	RoadMask.Init(0, GridW * GridH);   // пустая карта коридоров: заполняет CarveRoad
 	Rooms.Empty();
@@ -748,25 +763,22 @@ void ADungeonGenerator::AddPostRoom(const FRoomTemplate& Tpl)
 // =====================================================================
 void ADungeonGenerator::ClearMarkers()
 {
-	// 1) маркеры, которые помнит этот актор
 	for (APointLight* M : Markers)
 	{
-		if (IsValid(M)) M->Destroy();
+		// В старых картах у записанных в Markers огней ещё нет владельца.
+		if (IsValid(M) && (!M->GetOwner() || M->GetOwner() == this)) M->Destroy();
 	}
 	Markers.Empty();
 
 	UWorld* World = GetWorld();
 	if (!World) return;
 
-	// 2) маркеры, которые остались в уровне без нас: после хот-релоада, компиляции
-	// Blueprint, загрузки сохранённого уровня или если генератор удалили и поставили
-	// заново. Ищем по тегу во всём уровне. Сначала собираем в список — удалять акторов
-	// прямо во время прохода TActorIterator нельзя.
+	// Если список потерялся, принадлежность маркеров определяет владелец.
 	TArray<APointLight*> Leftovers;
 	for (TActorIterator<APointLight> It(World); It; ++It)
 	{
 		APointLight* Light = *It;
-		if (IsValid(Light) && Light->ActorHasTag(DungeonMarkerTag))
+		if (IsValid(Light) && Light->GetOwner() == this && Light->ActorHasTag(DungeonMarkerTag))
 		{
 			Leftovers.Add(Light);
 		}
@@ -800,6 +812,7 @@ void ADungeonGenerator::ClearGenerated()
 	}
 
 	Grid.Reset();
+	GeneratedGridSize = FIntPoint::ZeroValue;
 	RoomMap.Reset();
 	RoadMask.Reset();
 	Rooms.Reset();
@@ -1804,11 +1817,9 @@ static int32 WeldProcMesh(TArray<FVector>& Verts, TArray<int32>& Tris, TArray<FV
 // =====================================================================
 void ADungeonGenerator::BuildGeometry()
 {
-	if (!WallsMesh) return;
+	if (!WallsMesh || !HasValidGrid() || RoomMap.Num() != Grid.Num()) return;
 
 	ClearMarkers();
-
-	if (Grid.Num() != GridW * GridH) return;
 
 	WallsMesh->ClearAllMeshSections();
 	if (RoofMesh) RoofMesh->ClearAllMeshSections();
@@ -2709,14 +2720,14 @@ void ADungeonGenerator::BuildGeometry()
 				{
 					if (R.Kind != Kind) continue;
 					FActorSpawnParameters Params;
+					Params.Owner = this;
+					Params.OverrideLevel = GetLevel();
 					Params.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 					APointLight* Light = World->SpawnActor<APointLight>(
 						APointLight::StaticClass(), GetActorTransform().TransformPosition(CellLocal((R.CenterX + 0.5f) * CS, (R.CenterY + 0.5f) * CS, 150.f)),
 						FRotator::ZeroRotator, Params);
 					if (Light)
 					{
-						// Тег обязателен: по нему следующий Generate() найдёт и удалит этот
-						// свет, даже если список Markers окажется пустым.
 						Light->Tags.AddUnique(DungeonMarkerTag);
 #if WITH_EDITOR
 						Light->SetActorLabel(Kind == ERoomKind::Start ? TEXT("DungeonMarker_Start")

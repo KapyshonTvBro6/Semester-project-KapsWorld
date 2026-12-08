@@ -158,6 +158,7 @@ class ADungeonGenerator : public AActor
 
 public:
 	ADungeonGenerator();
+	virtual void PostLoad() override;
 
 	// Кнопки в Details-панели. Все в одной категории "DungeonActions" —
 	// кастомизация панели (DungeonGeneratorDetails) подтягивает её в самый верх,
@@ -175,14 +176,11 @@ public:
 			ToolTip = "Сетку не менять, заново построить стены, крышу и пол из текущего Grid."))
 	void BuildGeometry();
 
-	// Полностью удалить ВСЕ результаты прошлой генерации: секции меша стен, секцию
-	// крыши, пол и маркеры-огни. Маркеры ищем не только в списке Markers, но и по
-	// тегу DungeonMarker во всём уровне — поэтому чистятся и те, что остались от
-	// прежних генераций после хот-релоада, PIE, загрузки уровня или удаления актора.
+	// Удалить меши и маркеры, созданные этим генератором.
 	// Generate() вызывает это сам; кнопка нужна, чтобы очистить без новой генерации.
 	UFUNCTION(BlueprintCallable, CallInEditor, Category = "DungeonActions",
 		meta = (DisplayName = "Очистить старое", DisplayPriority = "3",
-			ToolTip = "Удалить меши стен и крыши, пол и все маркеры прошлых генераций (включая забытые огни в уровне)."))
+			ToolTip = "Удалить меши стен и крыши, пол и маркеры этого генератора."))
 	void ClearGenerated();
 
 	// Вернуть встроенный набор типов комнат (5 штук): Большой зал, Комната,
@@ -394,6 +392,10 @@ private:
 
 	bool InBounds(int32 X, int32 Y) const { return X >= 0 && Y >= 0 && X < GridW && Y < GridH; }
 	int32 Idx(int32 X, int32 Y) const { return Y * GridW + X; }
+	bool HasValidGrid() const;
+
+	UPROPERTY()
+	FIntPoint GeneratedGridSize = FIntPoint::ZeroValue;
 
 	// ---------------- скругление комнат формы «Круглая» ----------------
 	// Одна грань стены круглой комнаты. Это НЕ новая грань: это та же грань,
@@ -478,9 +480,8 @@ private:
 	void AddPostRoom(const FRoomTemplate& Tpl);
 	void GenerateInternal();
 
-	// Удаляет маркеры старта/финиша: и из списка Markers, и по тегу во всём уровне
 	void ClearMarkers();
 
-	UPROPERTY()
+	UPROPERTY(NonPIEDuplicateTransient)
 	TArray<TObjectPtr<APointLight>> Markers;
 };

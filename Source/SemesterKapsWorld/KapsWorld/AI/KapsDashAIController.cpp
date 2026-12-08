@@ -51,6 +51,16 @@ void AKapsDashAIController::UpdateAI()
         return;
     }
 
+    if (FVector::DistSquared2D(HomeLocation, PlayerPawn->GetActorLocation()) > FMath::Square(Enemy->PatrolRadius) ||
+        FVector::DistSquared2D(HomeLocation, Enemy->GetActorLocation()) > FMath::Square(Enemy->PatrolRadius))
+    {
+        ClearFocus(EAIFocusPriority::Gameplay);
+        if (FVector::DistSquared2D(HomeLocation, Enemy->GetActorLocation()) > FMath::Square(HomeAcceptanceRadius))
+            MoveToLocation(HomeLocation, HomeAcceptanceRadius);
+        else StopMovement();
+
+        return;
+    }
     const float DistanceToPlayer = FVector::Dist2D(
         Enemy->GetActorLocation(),
         PlayerPawn->GetActorLocation()

@@ -1,0 +1,2 @@
+[    2186ms] [ERROR] Failed to load resource: net::ERR_BLOCKED_BY_RESPONSE.NotSameOrigin @ https://cdn.cookielaw.org/scripttemplates/otSDKStub.js:1
+[    2666ms] [WARNING] Allow attribute will take precedence over 'allowfullscreen'. @ https://sketchfab.com/3d-models/low-poly-sword-3d-model-febbbdd1127347bdb7f2e9eaa51b44d1:276

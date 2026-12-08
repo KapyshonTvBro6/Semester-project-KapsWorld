@@ -13,8 +13,19 @@ class SEMESTERKAPSWORLD_API AKapsBossEnemy : public AKapsEnemyBase
 
 public:
 	AKapsBossEnemy();
+    virtual void ApplyProfile(const FKapsEnemyRow& Row) override;
 
-	virtual void BeginPlay() override;
+    virtual void BeginPlay() override;
+    virtual void Tick(float Dt) override;
+    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+    UFUNCTION(BlueprintCallable,Category="Boss|Parry") bool BeginHeavyAttack(APawn* Target);
+    UFUNCTION(BlueprintPure,Category="Boss|Parry") bool IsCommitted() const;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry",meta=(ClampMin="1")) float HeavyReach=210.f;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry",meta=(ClampMin="0")) float HeavyDamage=34.f;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry",meta=(ClampMin=".1")) float Windup=1.2f;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry",meta=(ClampMin=".05")) float HoldSeconds=.45f;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry",meta=(ClampMin=".1")) float StunSeconds=5.f;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Boss|Parry") TObjectPtr<UAnimMontage> HeavyMontage;
 
 	virtual float TakeDamage(
 		float DamageAmount,
@@ -99,7 +110,12 @@ protected:
 	float PhaseTwoSpreadDegrees = 55.0f;
 
 private:
-	bool bIsPhaseTwo = false;
+    TWeakObjectPtr<APawn> HeavyTarget;
+    bool bWindingUp=false;
+    float Elapsed=0, Held=0;
+    bool bPressStarted=false;
+    double StunnedUntil=0;
+    bool bIsPhaseTwo = false;
 	bool bAttackOnCooldown = false;
 	FTimerHandle AttackCooldownTimer;
 };
