@@ -7,6 +7,9 @@
 #include "Components/SceneComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "Components/TextBlock.h"
+#include "Components/WidgetComponent.h"
+#include "Blueprint/UserWidget.h"
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -44,13 +47,35 @@ AKapsTavernStation::AKapsTavernStation()
 	Prompt->SetVisibility(false);
 }
 
+void AKapsTavernStation::BeginPlay()
+{
+    Super::BeginPlay();
+    const FText Label = GetWorldLabel();
+    if (Label.IsEmpty()) return;
+    const auto Class = LoadClass<UUserWidget>(nullptr, TEXT("/Game/KapsWorld/UI/WBP_NPCName.WBP_NPCName_C"));
+    if (!Class) return;
+    Nameplate = NewObject<UWidgetComponent>(this);
+    Nameplate->SetupAttachment(GetRootComponent());
+    Nameplate->SetRelativeLocation(FVector(0, 0, 160));
+    Nameplate->SetWidgetSpace(EWidgetSpace::Screen);
+    Nameplate->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Nameplate->SetDrawSize(FVector2D(240, 32));
+    Nameplate->SetWidgetClass(Class);
+    Nameplate->SetVisibility(false);
+    Nameplate->RegisterComponent();
+    Nameplate->InitWidget();
+    if (auto* Widget = Nameplate->GetUserWidgetObject())
+        if (auto* Text = Cast<UTextBlock>(Widget->GetWidgetFromName(TEXT("SpeakerName")))) Text->SetText(Label);
+}
+
 void AKapsTavernStation::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	APlayerController* Controller = GetWorld()->GetFirstPlayerController();
 	ACharacter* Player = Controller && Controller->IsLocalController() ? Cast<ACharacter>(Controller->GetPawn()) : nullptr;
 	const bool bNear = IsPlayerInRange(Player);
-	Prompt->SetVisibility(bNear);
+	Prompt->SetVisibility(bNear && !Nameplate);
+	if (Nameplate) Nameplate->SetVisibility(bNear);
 	if (!bNear)
 	{
 		return;
@@ -93,8 +118,9 @@ void AKapsTavernStation::Tick(float DeltaSeconds)
 
 bool AKapsTavernStation::TryInteract(ACharacter* Player)
 {
+	const auto* Flow = GetWorld()->GetSubsystem<UKapsDemoFlow>();
 	if (bInteractionInProgress || !HasAuthority() || !IsPlayerInRange(Player) || GetWorld()->IsPaused() ||
-		LastInteractionFrame == GFrameCounter || GetWorld()->GetSubsystem<UKapsDemoFlow>()->HasItemPanel())
+		LastInteractionFrame == GFrameCounter || Flow->HasItemPanel() || Flow->IsWoodcutting())
 	{
 		return false;
 	}
@@ -179,6 +205,11 @@ bool AKapsTavernBed::UseStation(ACharacter* Player, FText& Result)
 
 #undef LOCTEXT_NAMESPACE
 
+FText AKapsTownService::GetWorldLabel() const
+{
+    return bUseDialogue || Service == EKapsTownService::Resident ? Speaker : FText::GetEmpty();
+}
+
 FText AKapsTownService::GetInteractionPrompt() const
 {
     if (bUseDialogue || Service==EKapsTownService::Resident) return FText::Format(FText::FromString(TEXT("E — поговорить · {0}")),Speaker);
@@ -209,7 +240,7 @@ bool AKapsTownService::UseStation(ACharacter* Player, FText& Result)
             return false;
         }
         Result = DestinationLabel;
-        return GetGameInstance()->GetSubsystem<UKapsCheckpointSubsystem>()->Travel(Player, DestinationMap);
+        return GetGameInstance()->GetSubsystem<UKapsCheckpointSubsystem>()->Travel(Player, DestinationMap, DestinationArrivalTag);
     }
     if (Service == EKapsTownService::TownPassage || Service == EKapsTownService::DungeonPassage)
     {

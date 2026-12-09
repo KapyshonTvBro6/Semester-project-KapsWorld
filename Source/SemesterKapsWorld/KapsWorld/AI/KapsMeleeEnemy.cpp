@@ -41,7 +41,7 @@ bool AKapsMeleeEnemy::TryAttack(AActor* Target)
     PlayProfileStrike();
 	UGameplayStatics::ApplyDamage(
 		Target,
-		AttackDamage,
+		ResolveAttackDamage(AttackDamage),
 		GetController(),
 		this,
 		nullptr

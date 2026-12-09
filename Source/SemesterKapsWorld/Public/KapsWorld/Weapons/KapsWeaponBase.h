@@ -82,6 +82,8 @@ protected:
 private:
 	UFUNCTION() void UpdateEquipmentAppearance();
     UPROPERTY(Transient) TObjectPtr<USceneComponent> AxePivot;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Equipment", meta=(AllowPrivateAccess="true"))
+    FRotator AxeGripRotation = FRotator(-90.f, 0.f, 0.f);
     UPROPERTY(Transient) TObjectPtr<USceneComponent> BladePivot;
     UPROPERTY(Transient) TObjectPtr<USceneComponent> BackBow;
     UPROPERTY(Transient) TObjectPtr<UMaterialInterface> OriginalBladeMaterial;

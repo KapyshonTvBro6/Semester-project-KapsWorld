@@ -49,6 +49,8 @@ bool UKapsLootSubsystem::RemoveWeapon(FName WeaponId)
 	}
 
 	if (State.EquippedBow == WeaponId) State.EquippedBow = EquippedBow();
+	if (State.LeftHand == WeaponId) State.LeftHand = TEXT("StarterSword");
+	if (State.RightHand == WeaponId) State.RightHand = TEXT("StarterSword");
 	OnLootChanged.Broadcast();
 	return true;
 }

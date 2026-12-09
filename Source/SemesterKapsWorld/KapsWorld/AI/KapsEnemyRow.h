@@ -15,6 +15,7 @@ struct FKapsEnemyRow : public FTableRowBase
     UPROPERTY(EditAnywhere,BlueprintReadWrite) TSoftObjectPtr<USkeletalMesh> Body;
     UPROPERTY(EditAnywhere,BlueprintReadWrite) TArray<TSoftObjectPtr<USkeletalMesh>> BodyParts;
     UPROPERTY(EditAnywhere,BlueprintReadWrite) TSoftObjectPtr<UStaticMesh> StaticBody;
+    UPROPERTY(EditAnywhere,BlueprintReadWrite) FName QuestTarget;
     UPROPERTY(EditAnywhere,BlueprintReadWrite) FTransform MeshTransform;
     UPROPERTY(EditAnywhere,BlueprintReadWrite) TSoftObjectPtr<UAnimSequence> Idle;
     UPROPERTY(EditAnywhere,BlueprintReadWrite) TSoftObjectPtr<UAnimSequence> Walk;

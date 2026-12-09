@@ -2,6 +2,7 @@
 #if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
 #include "Editor.h"
 #include "Blueprint/WidgetBlueprintLibrary.h"
+#include "Components/Button.h"
 #include "Components/ComboBoxString.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
@@ -66,6 +67,23 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
     auto ExpectMap = [&](FString Map)
     {
         Step([this,Map](ACharacter* P){ TestEqual(TEXT("Reached destination"),UGameplayStatics::GetCurrentLevelName(P,true),Map); },1.2f);
+    };
+    auto DialogueButton = [&](FName Name)
+    {
+        Step([this,Name](ACharacter* P)
+        {
+            TArray<UUserWidget*> Windows;
+            UWidgetBlueprintLibrary::GetAllWidgetsOfClass(P, Windows, UKapsDemoWidget::StaticClass());
+            for (UUserWidget* Widget : Windows)
+            {
+                if (!Widget->GetWidgetFromName(TEXT("Speech"))) continue;
+                UButton* Button = Cast<UButton>(Widget->GetWidgetFromName(Name));
+                if (TestTrue(FString::Printf(TEXT("Dialogue offers %s"), *Name.ToString()), Button && Button->IsVisible()))
+                    Button->OnClicked.Broadcast();
+                return;
+            }
+            AddError(TEXT("Expected an open town dialogue"));
+        });
     };
     auto Choose = [&](FString Caption, bool Sell = false)
     {
@@ -136,7 +154,7 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
     Tap(EKeys::E); Tap(EKeys::E);
     Step([this](ACharacter* P){TestEqual(TEXT("Real chest grants seven silver"),P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>()->GetSilver(),7);});
     Move(FVector(-1040,220,95)); Tap(EKeys::E); ExpectMap(TEXT("KapsTown"));
-    Move(FVector(-320,-360,95)); Tap(EKeys::E);
+    Move(FVector(550,-540,95)); Tap(EKeys::E); DialogueButton(TEXT("Potion"));
     Step([this](ACharacter* P)
     {
         auto* Loot=P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>();
@@ -144,7 +162,7 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
         Loot->GrantSilver(5);
         UGameplayStatics::ApplyDamage(P,50.f,nullptr,nullptr,nullptr);
     });
-    Tap(EKeys::E);
+    DialogueButton(TEXT("Potion")); DialogueButton(TEXT("Close"));
     Step([this](ACharacter* P){ TestEqual(TEXT("Second purchase stacks in the quick slot"),P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>()->GetPotionCount(),2); });
     Tap(EKeys::Q);
     Step([this](ACharacter* P){ TestEqual(TEXT("One dose remains"),P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>()->GetPotionCount(),1); });
@@ -156,7 +174,7 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Potion restores actual HP"),P->GetWorld()->GetSubsystem<UKapsDemoFlow>()->Health>50.f);
         Loot->GrantSilver(50);
     },.35f);
-    Move(FVector(-80,240,95));Tap(EKeys::E);Choose(TEXT("Железный меч"));
+    Move(FVector(756,430,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Железный меч"));
     Step([this](ACharacter* P)
     {
         auto* Loot=P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>();
@@ -164,21 +182,21 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
         TestTrue(TEXT("Equip purchased sword"),Loot->EquipItem(TEXT("IronSword")));
         TestEqual(TEXT("Iron variant adds row damage"),Loot->GetDamageBonus(true),8.f);
     });
-    Move(FVector(0,-480,95));Tap(EKeys::E);Choose(TEXT("Простой лук"));Tap(EKeys::Two);
+    Move(FVector(756,430,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Простой лук"));Tap(EKeys::Two);
     Step([this](ACharacter* P)
     {
         auto* Loot=P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>();
         TestTrue(TEXT("Smith granted bow"),Loot->OwnsBow());
         TestTrue(TEXT("Slot two equips bow via player input"),P->GetWorld()->GetSubsystem<UKapsDemoFlow>()->BowHint.Contains(TEXT("•")));
     },.35f);
-    Move(FVector(550,-430,95));Tap(EKeys::E);Choose(TEXT("Базовая сила"));
+    Move(FVector(550,-540,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Базовая сила"));
     Step([this](ACharacter* P){TestEqual(TEXT("Guild training increases ranged damage"),P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>()->GetDamageBonus(false),5.f);});
-    Move(FVector(720,-100,95));Tap(EKeys::E);Choose(TEXT("Максимум HP"));
+    Move(FVector(550,-540,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Максимум HP"));
     Step([this](ACharacter* P)
     {
         TestEqual(TEXT("Vitality trainer changes the existing HP maximum"),P->GetWorld()->GetSubsystem<UKapsDemoFlow>()->MaxHealth,110.f);
     },.35f);
-    Move(FVector(-80,240,95));Tap(EKeys::E);Choose(TEXT("Железный меч"),true);
+    Move(FVector(756,430,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Железный меч"),true);
     Step([this](ACharacter* P)
     {
         const auto* Loot=P->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>();
@@ -186,7 +204,7 @@ bool FKapsPlayableRouteTest::RunTest(const FString& Parameters)
         TestEqual(TEXT("Sale restores starter sword when active item is removed"),Loot->GetActiveSword(), FName(TEXT("StarterSword")));
         TestEqual(TEXT("Iron sells for half of its buying price"),Loot->GetSellPrice(TEXT("IronSword")) * 2,Loot->GetSwordPrice(TEXT("IronSword")));
     });
-    Move(FVector(0,-480,95));Tap(EKeys::E);Choose(TEXT("Простой лук"),true);
+    Move(FVector(756,430,95));Tap(EKeys::E);DialogueButton(TEXT("Trade"));Choose(TEXT("Простой лук"),true);
     Step([this](ACharacter* P)
     {
         TestFalse(TEXT("Selling equipped bow returns to sword"),P->GetWorld()->GetSubsystem<UKapsDemoFlow>()->BowHint.Contains(TEXT("•")));

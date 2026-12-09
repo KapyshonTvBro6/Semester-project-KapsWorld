@@ -99,7 +99,10 @@ void AKapsDungeonEnemySpawn::RefreshEnemy(int32)
 	{
         if (!Profile.IsNull())
             if (const auto* Row=Profile.GetRow<FKapsEnemyRow>(TEXT("Spawn profile"))) ActiveEnemy->ApplyProfile(*Row);
-		ActiveEnemy->ScaleSpawnHealth(HealthMultiplier);
+        if (bOverrideHealth) ActiveEnemy->OverrideSpawnHealth(HealthOverride);
+        else ActiveEnemy->ScaleSpawnHealth(HealthMultiplier);
+        if (bOverrideDamage) ActiveEnemy->OverrideSpawnDamage(DamageOverride);
+        if (bOverrideLoot) ActiveEnemy->OverrideSpawnLoot(MinSilver, MaxSilver, WeaponReward, WeaponChance);
 		ActiveEnemy->OnEnemyDied.AddDynamic(this, &AKapsDungeonEnemySpawn::HandleEnemyDied);
 		ActiveEnemy->OnDestroyed.AddDynamic(this, &AKapsDungeonEnemySpawn::HandleEnemyDestroyed);
 		OnActiveEnemyChanged.Broadcast(this, ActiveEnemy);

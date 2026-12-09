@@ -54,6 +54,7 @@ void UKapsSideQuestSubsystem::RestoreStage(EKapsSideQuestStage SavedStage)
 	if (Stage != SavedStage)
 	{
 		Stage = SavedStage;
+		++JobRevision;
 		OnStageChanged.Broadcast(Stage);
 	}
 }
@@ -74,8 +75,9 @@ bool UKapsSideQuestSubsystem::TryAdvance(EKapsSideQuestStage Expected, EKapsSide
 	RestoreStage(Next);
     if (GetWorld())
         if (auto* Flow = GetWorld()->GetSubsystem<UKapsDemoFlow>())
-            Flow->NotifyPickup(Next == EKapsSideQuestStage::Completed ? GetTurnInReply() :
-                Next == EKapsSideQuestStage::TokenFound ? FText::FromString(TEXT("Получен жетон разведчика · вернись в гильдию")) : GetGuildDialogue());
+            Flow->NotifyPickup(Next == EKapsSideQuestStage::Completed ? LOCTEXT("GuildReward", "Получена рекомендация гильдии") :
+                Next == EKapsSideQuestStage::TokenFound ? LOCTEXT("GuildTokenNotice", "Получен жетон разведчика") :
+                    LOCTEXT("GuildAcceptedNotice", "Поручение гильдии принято"), TEXT("Quest"));
 	return true;
 }
 

@@ -29,7 +29,7 @@ public:
 	/** Called by the gameplay screen when the new map has a possessed, initialized character. */
 	static void EquipPlayerSlot(ACharacter& Player, int32 Slot);
     UFUNCTION(BlueprintCallable, Category="KapsWorld|Travel")
-    bool Travel(ACharacter* Player, FName Destination);
+    bool Travel(ACharacter* Player, FName Destination, FName ArrivalTag = NAME_None);
 	void ApplyPendingPlayerState(ACharacter* Player);
 
 private:
@@ -42,5 +42,6 @@ private:
 
 	TWeakObjectPtr<UWorld> RestoreSourceWorld;
 	bool bArriveAtPlayerStart = false;
+	FName PendingArrivalTag;
 	bool bCheckpointBusy = false;
 };

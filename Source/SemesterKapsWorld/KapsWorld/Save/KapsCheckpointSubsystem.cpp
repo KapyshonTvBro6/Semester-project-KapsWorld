@@ -2,6 +2,8 @@
 
 #include "Components/ActorComponent.h"
 #include "Engine/GameInstance.h"
+#include "Engine/TargetPoint.h"
+#include "EngineUtils.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
 #include "KapsWorld/Save/KapsCheckpointSave.h"
@@ -246,7 +248,7 @@ void UKapsCheckpointSubsystem::ApplyRunState(const UKapsCheckpointSave& Saved) c
 	Game->GetSubsystem<UKapsDungeonDaySubsystem>()->RestoreDungeonDayState(Saved.Dungeon);
 }
 
-bool UKapsCheckpointSubsystem::Travel(ACharacter* Player, FName Destination)
+bool UKapsCheckpointSubsystem::Travel(ACharacter* Player, FName Destination, FName ArrivalTag)
 {
     if (!IsValid(Player) || PendingPlayerState || !FPackageName::DoesPackageExist(Destination.ToString())) return false;
     const auto* Attr = GetPlayerAttributes(*Player);
@@ -260,6 +262,7 @@ bool UKapsCheckpointSubsystem::Travel(ACharacter* Player, FName Destination)
     if (const auto* Slot = FindFProperty<FNumericProperty>(Player->GetClass(),TEXT("ActiveWeaponSlot")))
         PendingPlayerState->WeaponSlot = FMath::RoundToInt(ReadStat(*Player,*Slot));
     bArriveAtPlayerStart = true;
+    PendingArrivalTag = ArrivalTag;
     RestoreSourceWorld = Player->GetWorld();
     UGameplayStatics::OpenLevel(Player, Destination);
     return true;
@@ -287,7 +290,17 @@ void UKapsCheckpointSubsystem::ApplyPendingPlayerState(ACharacter* Player)
 	}
 	if (!bArriveAtPlayerStart) Player->SetActorLocationAndRotation(PendingPlayerState->RespawnTransform.GetLocation(),
 		PendingPlayerState->RespawnTransform.GetRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+	else if (!PendingArrivalTag.IsNone())
+	{
+		for (TActorIterator<ATargetPoint> It(Player->GetWorld()); It; ++It)
+		{
+			if (!It->ActorHasTag(PendingArrivalTag)) continue;
+			Player->SetActorLocationAndRotation(It->GetActorLocation(), It->GetActorRotation(), false, nullptr, ETeleportType::TeleportPhysics);
+			break;
+		}
+	}
 	bArriveAtPlayerStart = false;
+	PendingArrivalTag = NAME_None;
 	RestoreWeaponSlot(*Player, PendingPlayerState->WeaponSlot == 2 ? 1 : PendingPlayerState->WeaponSlot);
 	PendingPlayerState = nullptr;
 	RestoreSourceWorld.Reset();
