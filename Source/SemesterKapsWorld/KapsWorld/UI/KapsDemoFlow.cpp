@@ -411,7 +411,7 @@ void UKapsDemoWidget::Build()
         HealthBar = Cast<UProgressBar>(GetWidgetFromName(TEXT("HealthFill")));
         SatietyBar = Cast<UProgressBar>(GetWidgetFromName(TEXT("SatietyFill")));
         SleepinessBar = Cast<UProgressBar>(GetWidgetFromName(TEXT("SleepinessFill")));
-        for (const FString Stat : {FString(TEXT("Health")),FString(TEXT("Satiety")),FString(TEXT("Sleepiness"))})
+        for (const FString& Stat : {FString(TEXT("Health")),FString(TEXT("Satiety")),FString(TEXT("Sleepiness"))})
             if (auto* Image = Cast<UImage>(GetWidgetFromName(FName(Stat+TEXT("Gradient")))))
                 if (auto* MID = Image->GetDynamicMaterial())
                 {

@@ -1,3 +1,4 @@
+#include "KapsWorld/Quests/KapsTownJob.h"
 #include "KapsWorld/Quests/KapsSideQuestSubsystem.h"
 #include "KapsWorld/Dungeon/KapsDungeonDaySubsystem.h"
 #include "KapsWorld/Loot/KapsLootSubsystem.h"
