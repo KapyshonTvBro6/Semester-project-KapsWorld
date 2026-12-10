@@ -7,6 +7,12 @@
 #include "Engine/Texture2D.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/Button.h"
+#include "Components/Slider.h"
+#include "Components/PanelWidget.h"
+#include "Components/Overlay.h"
+#include "Components/OverlaySlot.h"
+#include "Components/SizeBox.h"
+#include "KapsWorld/UI/KapsMusicSubsystem.h"
 #include "Components/ChildActorComponent.h"
 #include "KapsWorld/Dungeon/KapsDungeonKeySubsystem.h"
 #include "Components/CanvasPanel.h"
@@ -387,6 +393,31 @@ void UKapsDemoWidget::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
 	SetIsFocusable(true);
+	UTexture2D* ButtonTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/KapsWorld/UI/Art/T_Button_BlueSteel.T_Button_BlueSteel"));
+	if (ButtonTexture && WidgetTree)
+	{
+		WidgetTree->ForEachWidget([ButtonTexture](UWidget* Widget)
+		{
+			UButton* Button = Cast<UButton>(Widget);
+			if (!Button || !Button->GetChildAt(0)) return;
+			bool bContainsText = false;
+			UWidgetTree::ForWidgetAndChildren(Button->GetChildAt(0), [&bContainsText](UWidget* Child)
+			{
+				bContainsText |= Child->IsA<UTextBlock>();
+			});
+			if (!bContainsText) return;
+			FButtonStyle Style = Button->GetStyle();
+			Style.Normal.SetResourceObject(ButtonTexture);
+			Style.Hovered.SetResourceObject(ButtonTexture);
+			Style.Pressed.SetResourceObject(ButtonTexture);
+			Style.Normal.DrawAs = ESlateBrushDrawType::Image;
+			Style.Hovered.DrawAs = ESlateBrushDrawType::Image;
+			Style.Pressed.DrawAs = ESlateBrushDrawType::Image;
+			Style.Hovered.TintColor = FSlateColor(FLinearColor(1.25f, 1.25f, 1.25f, 1.f));
+			Style.Pressed.TintColor = FSlateColor(FLinearColor(0.65f, 0.65f, 0.65f, 1.f));
+			Button->SetStyle(Style);
+		});
+	}
 }
 
 void UKapsDemoWidget::SetStatusFill(FName ImageName, float Fraction)
@@ -426,6 +457,47 @@ void UKapsDemoWidget::Build()
     const bool bMenu = Flow->Screen == EKapsDemoScreen::Menu;
     const bool bDeath = Flow->Screen == EKapsDemoScreen::Death;
     const bool bVictory = Flow->Screen == EKapsDemoScreen::Victory;
+    if (bMenu && WidgetTree && WidgetTree->RootWidget)
+    {
+        UTexture2D* Background = LoadObject<UTexture2D>(nullptr, TEXT("/Game/KapsWorld/UI/Art/T_MainMenu_Background.T_MainMenu_Background"));
+        UTexture2D* PanelTexture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/KapsWorld/UI/Art/T_MainMenu_Panel.T_MainMenu_Panel"));
+        UCanvasPanel* Canvas = Cast<UCanvasPanel>(WidgetTree->RootWidget);
+        if (Background && PanelTexture && Canvas)
+        {
+            if (UWidget* OldBackdrop = GetWidgetFromName(TEXT("Backdrop")))
+                OldBackdrop->SetVisibility(ESlateVisibility::Collapsed);
+            UImage* Backdrop = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+            Backdrop->SetBrushFromTexture(Background);
+            Backdrop->SetVisibility(ESlateVisibility::HitTestInvisible);
+            UCanvasPanelSlot* BackgroundSlot = Canvas->AddChildToCanvas(Backdrop);
+            BackgroundSlot->SetAnchors(FAnchors(0.f, 0.f, 1.f, 1.f));
+            BackgroundSlot->SetOffsets(FMargin(0.f));
+            BackgroundSlot->SetZOrder(-100);
+            UImage* PanelImage = WidgetTree->ConstructWidget<UImage>(UImage::StaticClass());
+            PanelImage->SetBrushFromTexture(PanelTexture);
+            PanelImage->SetVisibility(ESlateVisibility::HitTestInvisible);
+            UCanvasPanelSlot* PanelSlot = Canvas->AddChildToCanvas(PanelImage);
+            PanelSlot->SetAnchors(FAnchors(0.f, 0.5f));
+            PanelSlot->SetAlignment(FVector2D(0.f, 0.5f));
+            PanelSlot->SetPosition(FVector2D(40.f, 0.f));
+            PanelSlot->SetSize(FVector2D(500.f, 800.f));
+            PanelSlot->SetZOrder(-50);
+            const TArray<TPair<FName, float>> Positions = {
+                {TEXT("ScreenTitle"), -320.f}, {TEXT("Description"), -240.f},
+                {TEXT("NewRun"), -130.f}, {TEXT("LoadRun"), -65.f},
+                {TEXT("ExitGame"), 0.f}, {TEXT("Help"), 110.f}
+            };
+            for (const auto& Item : Positions)
+                if (UWidget* Control = GetWidgetFromName(Item.Key))
+                    if (UCanvasPanelSlot* ControlSlot = Cast<UCanvasPanelSlot>(Control->Slot))
+                    {
+                        ControlSlot->SetAnchors(FAnchors(0.f, 0.5f));
+                        ControlSlot->SetAlignment(FVector2D(0.f, 0.5f));
+                        ControlSlot->SetPosition(FVector2D(85.f, Item.Value));
+                        ControlSlot->SetSize(FVector2D(410.f, Item.Key == TEXT("Help") ? 150.f : 54.f));
+                    }
+        }
+    }
     Label(TEXT("ScreenTitle"))->SetText(FText::FromString(bMenu ? TEXT("KapsWorld") :
         bDeath ? TEXT("Вы погибли") : bVictory ? TEXT("Спасибо за игру") : TEXT("Пауза")));
     LoadStatus = Label(TEXT("Description"));
@@ -435,6 +507,18 @@ void UKapsDemoWidget::Build()
     auto Bind = [this](FName Name, FName Action, bool bVisible)
     {
         UButton* Button = CastChecked<UButton>(GetWidgetFromName(Name));
+        if (UTexture2D* Texture = LoadObject<UTexture2D>(nullptr, TEXT("/Game/KapsWorld/UI/Art/T_Button_BlueSteel.T_Button_BlueSteel")))
+        {
+            FButtonStyle Style = Button->GetStyle();
+            for (FSlateBrush* Brush : {&Style.Normal, &Style.Hovered, &Style.Pressed})
+            {
+                Brush->SetResourceObject(Texture);
+                Brush->DrawAs = ESlateBrushDrawType::Image;
+                Brush->TintColor = FSlateColor(FLinearColor::White);
+            }
+            Button->SetBackgroundColor(FLinearColor::White);
+            Button->SetStyle(Style);
+        }
         FScriptDelegate Event;
         Event.BindUFunction(this, Action);
         Button->OnClicked.AddUnique(Event);
@@ -446,7 +530,42 @@ void UKapsDemoWidget::Build()
     Bind(TEXT("ResumeRun"), GET_FUNCTION_NAME_CHECKED(UKapsDemoWidget, ResumeClicked), Flow->Screen == EKapsDemoScreen::Pause);
     Bind(TEXT("BackMenu"), GET_FUNCTION_NAME_CHECKED(UKapsDemoWidget, MenuClicked), !bMenu);
     Bind(TEXT("ExitGame"), GET_FUNCTION_NAME_CHECKED(UKapsDemoWidget, QuitClicked), true);
+    if (bMenu || Flow->Screen == EKapsDemoScreen::Pause)
+    {
+        if (UButton* ExitButton = Cast<UButton>(GetWidgetFromName(TEXT("ExitGame"))))
+        {
+            if (UPanelWidget* Panel = ExitButton->GetParent())
+            {
+                UTextBlock* VolumeLabel = WidgetTree->ConstructWidget<UTextBlock>(UTextBlock::StaticClass());
+                VolumeLabel->SetText(FText::FromString(TEXT("Громкость музыки")));
+                Panel->AddChild(VolumeLabel);
+                USlider* VolumeSlider = WidgetTree->ConstructWidget<USlider>(USlider::StaticClass());
+                if (UKapsMusicSubsystem* Music = GetGameInstance()->GetSubsystem<UKapsMusicSubsystem>())
+                    VolumeSlider->SetValue(Music->GetMusicVolume());
+                VolumeSlider->OnValueChanged.AddDynamic(this, &UKapsDemoWidget::MusicVolumeChanged);
+                Panel->AddChild(VolumeSlider);
+                if (UCanvasPanelSlot* LabelSlot = Cast<UCanvasPanelSlot>(VolumeLabel->Slot))
+                {
+                    LabelSlot->SetAnchors(FAnchors(1.f, 1.f));
+                    LabelSlot->SetPosition(FVector2D(-390.f, -95.f));
+                    LabelSlot->SetSize(FVector2D(340.f, 30.f));
+                }
+                if (UCanvasPanelSlot* SliderSlot = Cast<UCanvasPanelSlot>(VolumeSlider->Slot))
+                {
+                    SliderSlot->SetAnchors(FAnchors(1.f, 1.f));
+                    SliderSlot->SetPosition(FVector2D(-390.f, -58.f));
+                    SliderSlot->SetSize(FVector2D(320.f, 30.f));
+                }
+            }
+        }
+    }
     Label(TEXT("Help"))->SetVisibility(bMenu ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
+}
+
+void UKapsDemoWidget::MusicVolumeChanged(float Value)
+{
+    if (UKapsMusicSubsystem* Music = GetGameInstance()->GetSubsystem<UKapsMusicSubsystem>())
+        Music->SetMusicVolume(Value);
 }
 
 void UKapsDemoFlow::RefreshPlayerHUD()

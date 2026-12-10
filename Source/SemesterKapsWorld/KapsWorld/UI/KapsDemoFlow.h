@@ -132,6 +132,7 @@ public:
 	UFUNCTION() void MenuClicked();
 	UFUNCTION() void QuitClicked();
 	UFUNCTION() void ResumeClicked();
+	UFUNCTION() void MusicVolumeChanged(float Value);
 private:
 	UPROPERTY() TObjectPtr<UTextBlock> HealthLabel;
 	UPROPERTY() TObjectPtr<UTextBlock> ProgressLabel;
