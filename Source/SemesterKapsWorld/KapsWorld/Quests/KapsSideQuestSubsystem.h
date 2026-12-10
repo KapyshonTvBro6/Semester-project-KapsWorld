@@ -28,11 +28,22 @@ public:
     UFUNCTION(BlueprintCallable, Category="Town Missions") FKapsJobProgress PrepareJob(const FKapsJob& Job);
     UFUNCTION(BlueprintPure, Category="Town Missions") FKapsJobProgress GetJob(FName Id) const { return Jobs.FindRef(Id); }
     UFUNCTION(BlueprintCallable, Category="Town Missions") bool AcceptJob(const FKapsJob& Job);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") bool AcceptJobFrom(const FKapsJob& Job, const FText& Giver);
+    UFUNCTION(BlueprintPure, Category="Town Missions") bool IsJobAvailable(FName Id) const;
+    UFUNCTION(BlueprintCallable, Category="Town Missions") TArray<FKapsJob> GetJobOffers(const TArray<FKapsJob>& Options, int32 MaxOffers);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") void RecordDefeatObjective(FName Target);
+    int32 GetJobRevision() const { return JobRevision; }
     UFUNCTION(BlueprintCallable, Category="Town Missions") bool RecordObjective(FName Id);
     UFUNCTION(BlueprintCallable, Category="Town Missions") bool ClaimJob(FName Id);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") bool FellTree(FName JobId, FName TreeId);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") bool SplitTree(FName JobId, FName TreeId);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") bool CollectWood(FName JobId, FName TreeId);
+    UFUNCTION(BlueprintCallable, Category="Town Missions") bool DeliverWood(FName JobId);
+    UFUNCTION(BlueprintPure, Category="Town Missions") bool CanReturnJobTool(FName JobId) const;
     UFUNCTION(BlueprintPure, Category="Town Missions") bool HasToolEquipped(ACharacter* Player, FName ToolId) const;
     const TMap<FName,FKapsJobProgress>& GetJobs() const { return Jobs; }
     int32 GetJobSeed();
+    UFUNCTION(BlueprintCallable, Category="Town Missions|Checkpoint")
     void RestoreJobs(const TMap<FName,FKapsJobProgress>& Saved, int32 Seed);
 
 	UFUNCTION(BlueprintPure, Category = "KapsWorld|Side Quest")
@@ -70,5 +81,6 @@ private:
 
     TMap<FName,FKapsJobProgress> Jobs;
     int32 JobSeed = 0;
+    int32 JobRevision = 0;
 	EKapsSideQuestStage Stage = EKapsSideQuestStage::Available;
 };

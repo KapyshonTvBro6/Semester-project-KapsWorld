@@ -103,7 +103,7 @@ void AKapsWeaponBase::BeginPlay()
         OriginalBladeMaterial = BladeSurface->GetMaterial(0);
         AxePivot = Pivot(BladePivot);
         auto* AxeMesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/KapsWorld/Art/Axe/mdvl_props_axe_01.mdvl_props_axe_01"));
-        if (AxeMesh) Part(AxePivot,AxeMesh,FVector::ZeroVector,{90,0,0},FVector(.85));
+        if (AxeMesh) Part(AxePivot,AxeMesh,FVector::ZeroVector,AxeGripRotation,FVector(.85));
         AxePivot->SetVisibility(false,true);
         if (Body)
         {

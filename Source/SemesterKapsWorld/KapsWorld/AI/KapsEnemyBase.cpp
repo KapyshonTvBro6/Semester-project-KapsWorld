@@ -14,6 +14,11 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 #include "KapsWorld/AI/KapsResourcePickup.h"
+#include "KapsWorld/Loot/KapsLootSubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Engine/StaticMesh.h"
+#include "KapsWorld/Quests/KapsSideQuestSubsystem.h"
+#include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 #include "Blueprint/UserWidget.h"
 #include "Components/ProgressBar.h"
@@ -65,7 +70,9 @@ void AKapsEnemyBase::BeginPlay()
 
 void AKapsEnemyBase::ApplyProfile(const FKapsEnemyRow& Row)
 {
-    if (auto* Body=Row.Body.LoadSynchronous())
+    QuestTarget = Row.QuestTarget;
+    auto* Body = Row.Body.LoadSynchronous();
+    if (Body)
     {
         GetMesh()->SetSkeletalMeshAsset(Body);
         GetMesh()->SetRelativeTransform(Row.MeshTransform);
@@ -94,6 +101,19 @@ void AKapsEnemyBase::ApplyProfile(const FKapsEnemyRow& Row)
         StaticBody->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         StaticBody->RegisterComponent();
     }
+    if (Body || StaticBody)
+    {
+        TInlineComponentArray<UStaticMeshComponent*> Components(this);
+        for (auto* Component : Components)
+        {
+            const UStaticMesh* MeshAsset = Component->GetStaticMesh();
+            if (MeshAsset && MeshAsset->GetFName() == TEXT("robot_unity_test"))
+            {
+                Component->SetVisibility(false);
+                Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            }
+        }
+    }
     if (Row.AnimationBlueprint) GetMesh()->SetAnimInstanceClass(Row.AnimationBlueprint);
     if (Row.AttackMontage) StrikeMontage=Row.AttackMontage;
     MaxHealth=FMath::Max(1.f,Row.Health);
@@ -105,6 +125,36 @@ void AKapsEnemyBase::ScaleSpawnHealth(float Multiplier)
     MaxHealth *= FMath::Clamp(Multiplier, .1f, 10.f);
     CurrentHealth = MaxHealth;
     UpdateHealthDisplay();
+}
+
+void AKapsEnemyBase::OverrideSpawnHealth(float Value)
+{
+    MaxHealth = FMath::Max(1.f, Value);
+    CurrentHealth = MaxHealth;
+    UpdateHealthDisplay();
+}
+
+void AKapsEnemyBase::OverrideSpawnLoot(int32 MinSilver, int32 MaxSilver, FName WeaponId, float WeaponChance)
+{
+    const FName SilverId(TEXT("Silver"));
+    ResourceDrops.RemoveAll([SilverId](const FKapsResourceDrop& Drop)
+    {
+        return Drop.ResourceId == SilverId || Drop.ResourceId.ToString().StartsWith(TEXT("Weapon."));
+    });
+    DefaultSilverDrop = 0;
+    FKapsResourceDrop& Silver = ResourceDrops.AddDefaulted_GetRef();
+    Silver.ResourceId = SilverId;
+    Silver.MinAmount = FMath::Max(0, MinSilver);
+    Silver.MaxAmount = FMath::Max(Silver.MinAmount, MaxSilver);
+
+    const UKapsLootSubsystem* Loot = UGameInstance::GetSubsystem<UKapsLootSubsystem>(GetGameInstance());
+    if (Loot && Loot->FindSword(WeaponId) && WeaponChance > 0.f)
+    {
+        FKapsResourceDrop& Weapon = ResourceDrops.AddDefaulted_GetRef();
+        Weapon.ResourceId = FName(*(TEXT("Weapon.") + WeaponId.ToString()));
+        Weapon.DropChance = FMath::Clamp(WeaponChance, 0.f, 100.f);
+        Weapon.MinAmount = Weapon.MaxAmount = 1;
+    }
 }
 
 void AKapsEnemyBase::PlayProfileStrike()
@@ -212,6 +262,9 @@ float AKapsEnemyBase::TakeDamage(
 
 	if (CurrentHealth <= 0.0f)
 	{
+		if (EventInstigator && EventInstigator->IsPlayerController() && !QuestTarget.IsNone())
+            if (auto* Quests = GetGameInstance()->GetSubsystem<UKapsSideQuestSubsystem>())
+                Quests->RecordDefeatObjective(QuestTarget);
 		Die();
 	}
 
@@ -291,6 +344,7 @@ void AKapsEnemyBase::SpawnResourceDrop(const FKapsResourceDrop& Drop)
 
 	const int32 MaxAmount = FMath::Max(Drop.MinAmount, Drop.MaxAmount);
 	const int32 Amount = FMath::RandRange(Drop.MinAmount, MaxAmount);
+    if (Amount <= 0) return;
 	const FVector Offset = FMath::VRand() * LootScatterRadius;
 	const FVector SpawnLocation = GetActorLocation() + FVector(Offset.X, Offset.Y, 20.0f);
 	const FTransform SpawnTransform(FRotator::ZeroRotator, SpawnLocation);

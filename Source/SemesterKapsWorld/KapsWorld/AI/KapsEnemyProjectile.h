@@ -15,6 +15,7 @@ class SEMESTERKAPSWORLD_API AKapsEnemyProjectile : public AActor
 
 public:
 	AKapsEnemyProjectile();
+    void UseArrowVisual();
 
 	void InitializeProjectile(
 		float InDamage,

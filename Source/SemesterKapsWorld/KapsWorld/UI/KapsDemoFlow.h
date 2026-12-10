@@ -4,6 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "GameFramework/GameModeBase.h"
 #include "TimerManager.h"
+#include "KapsWorld/Quests/KapsTownJob.h"
 #include "KapsDemoFlow.generated.h"
 
 class UTextBlock;
@@ -58,6 +59,7 @@ public:
     bool OpenItemPanel(FName Kind, int32 Price = 0);
     bool OpenDialogue(class AKapsTownService* NPC);
     void ShowChallenge(AActor* Source,const FText& Text);
+    bool IsWoodcutting() const;
     void CloseItemPanel();
     bool HasItemPanel() const { return ItemPanel != nullptr; }
     void NotifyPickup(const FText& Message, FName Icon = TEXT("Backpack"));
@@ -111,8 +113,16 @@ public:
     void BuildDialogue(class AKapsTownService* NPC);
     UFUNCTION() void DialogueJob();
     UFUNCTION() void DialogueTrade();
+    UFUNCTION() void DialoguePotion();
+    UFUNCTION() void DialogueOfferChanged(FString Selected, ESelectInfo::Type Reason);
     void RefreshDialogue();
     TWeakObjectPtr<class AKapsTownService> Speaker;
+    bool bViewingMission = false;
+    bool bUpdatingOffers = false;
+    FName SelectedJobId;
+    TArray<FKapsJob> DialogueJobs;
+    void RefreshQuestTracker();
+    int32 DisplayedJobRevision = INDEX_NONE;
     UFUNCTION() void PanelPrimary();
     UFUNCTION() void PanelSell();
     UFUNCTION() void PanelClose();

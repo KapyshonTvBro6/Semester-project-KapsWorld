@@ -16,6 +16,8 @@ public:
     virtual void ApplyProfile(const FKapsEnemyRow& Row) override;
 	
 	virtual void BeginPlay() override;
+    virtual void PostInitializeComponents() override;
+    virtual void Tick(float DeltaSeconds) override;
 
 	UFUNCTION(BlueprintCallable, Category = "Enemy|Attack")
 	bool TryRangedAttack(AActor* Target);
@@ -30,7 +32,21 @@ public:
 	}
 
 protected:
-	void ResetAttackCooldown();
+    void ResetAttackCooldown();
+
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AI|Presentation")
+    FName BowHand = TEXT("hand_l");
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AI|Presentation")
+    FTransform BowOffset;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AI|Presentation")
+    bool bKeepBowUpright = true;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AI|Presentation")
+    FRotator UprightBowRotation = FRotator::ZeroRotator;
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="AI|Presentation")
+    TObjectPtr<UStaticMesh> BowMesh;
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="AI|Presentation")
+    TObjectPtr<USceneComponent> BowGrip;
+    void AttachBow();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "AI|Combat")
 	TSubclassOf<AKapsEnemyProjectile> ProjectileClass;

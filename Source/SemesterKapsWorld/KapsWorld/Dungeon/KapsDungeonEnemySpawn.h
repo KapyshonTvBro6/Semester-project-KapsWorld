@@ -32,6 +32,26 @@ public:
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn", meta=(ClampMin="0.1",ClampMax="10"))
     float HealthMultiplier = 1.f;
 
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Overrides")
+    bool bOverrideHealth = false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Overrides", meta=(EditCondition="bOverrideHealth", ClampMin="1"))
+    float HealthOverride = 50.f;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Overrides")
+    bool bOverrideDamage = false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Overrides", meta=(EditCondition="bOverrideDamage", ClampMin="0"))
+    float DamageOverride = 10.f;
+
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Loot")
+    bool bOverrideLoot = false;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Loot", meta=(EditCondition="bOverrideLoot", ClampMin="0"))
+    int32 MinSilver = 2;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Loot", meta=(EditCondition="bOverrideLoot", ClampMin="0"))
+    int32 MaxSilver = 6;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Loot", meta=(EditCondition="bOverrideLoot", ToolTip="Row name in DT_Swords, including bows."))
+    FName WeaponReward;
+    UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Dungeon Spawn|Loot", meta=(EditCondition="bOverrideLoot", ClampMin="0", ClampMax="100", Units="%"))
+    float WeaponChance = 0.f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Dungeon Spawn",
 		meta = (ToolTip = "Never respawn after defeat. KapsBossEnemy subclasses are always treated as bosses."))
 	bool bIsBoss = false;

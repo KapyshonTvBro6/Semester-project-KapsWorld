@@ -46,6 +46,9 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Enemy|Health")
 	bool IsDead() const;
     void ScaleSpawnHealth(float Multiplier);
+    void OverrideSpawnHealth(float Value);
+    void OverrideSpawnDamage(float Value) { SpawnDamageOverride = FMath::Max(0.f, Value); }
+    void OverrideSpawnLoot(int32 MinSilver, int32 MaxSilver, FName WeaponId, float WeaponChance);
     virtual void ApplyProfile(const FKapsEnemyRow& Row);
     UPROPERTY(EditAnywhere,BlueprintReadWrite,Category="Enemy|Animation") TObjectPtr<UAnimMontage> StrikeMontage;
     UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Enemy|Movement", meta=(ClampMin="100", Units="cm"))
@@ -70,7 +73,8 @@ protected:
     UPROPERTY(Transient) TObjectPtr<UStaticMeshComponent> StaticBody;
     float StrikeEndsAt=0;
     bool bWalkingPose=false;
-    void Die();
+	void Die();
+    float ResolveAttackDamage(float BaseDamage) const { return SpawnDamageOverride.Get(BaseDamage); }
 	void SpawnResourceDrops();
 	void SpawnResourceDrop(const FKapsResourceDrop& Drop);
 	void UpdateHealthDisplay();
@@ -115,4 +119,6 @@ private:
 	UPROPERTY(Transient) TObjectPtr<UProgressBar> HealthBarWidget;
 	FVector DeathStartLocation = FVector::ZeroVector;
 	float DeathElapsed = 0.0f;
+    TOptional<float> SpawnDamageOverride;
+    FName QuestTarget;
 };

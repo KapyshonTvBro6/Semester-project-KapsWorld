@@ -31,11 +31,14 @@ protected:
     UPROPERTY(meta=(BindWidget)) TObjectPtr<UImage> TiredEdges;
     UPROPERTY(meta=(BindWidget)) TObjectPtr<UTextBlock> WarningText;
 private:
-    // 1..3 = health severity, 4 = hunger, 5 = fatigue.
-    TArray<int32> Pending;
-    int32 Current = 0, Severity = 0;
+    UPROPERTY(meta=(BindWidgetOptional)) TObjectPtr<UWidget> HungerBanner;
+    UPROPERTY(meta=(BindWidgetOptional)) TObjectPtr<UTextBlock> HungerText;
+    UPROPERTY(meta=(BindWidgetOptional)) TObjectPtr<UWidget> TiredBanner;
+    UPROPERTY(meta=(BindWidgetOptional)) TObjectPtr<UTextBlock> TiredText;
+    int32 Severity = 0;
     bool bHungry = false, bTired = false;
-    float Age = 0, BloodOpacity = 0, PulsePhase = 0;
-    void BeginNext();
+    float HealthAge = -1.f, HungerAge = -1.f, TiredAge = -1.f;
+    float BloodOpacity = 0, PulsePhase = 0;
+    void TickBanner(UWidget* Widget, float& Age, float DeltaSeconds, int32& VisibleCount);
 };
 

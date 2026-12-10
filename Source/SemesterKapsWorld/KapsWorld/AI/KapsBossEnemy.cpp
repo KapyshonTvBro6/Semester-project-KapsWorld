@@ -89,7 +89,7 @@ bool AKapsBossEnemy::TryRangedAttack(AActor* Target)
 		if (IsValid(Projectile))
 		{
 			Projectile->InitializeProjectile(
-				ProjectileDamage,
+				ResolveAttackDamage(ProjectileDamage),
 				ProjectileSpeed,
 				GetController()
 			);
@@ -153,7 +153,7 @@ void AKapsBossEnemy::Tick(float Dt)
         if (HeavyMontage) StopAnimMontage(HeavyMontage);
         Flow->NotifyPickup(FText::FromString(TEXT("Удар отражён. Страж оглушён!")));
     }
-    else if (InReach) UGameplayStatics::ApplyDamage(Target,HeavyDamage,GetController(),this,nullptr);
+    else if (InReach) UGameplayStatics::ApplyDamage(Target,ResolveAttackDamage(HeavyDamage),GetController(),this,nullptr);
 }
 
 void AKapsBossEnemy::EndPlay(const EEndPlayReason::Type Reason)

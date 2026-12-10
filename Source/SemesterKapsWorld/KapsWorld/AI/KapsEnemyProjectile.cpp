@@ -49,6 +49,18 @@ AKapsEnemyProjectile::AKapsEnemyProjectile()
     );
 }
 
+void AKapsEnemyProjectile::UseArrowVisual()
+{
+    static const TCHAR* ShaftPath = TEXT("/Engine/BasicShapes/Cylinder.Cylinder");
+    if (UStaticMesh* Shaft = LoadObject<UStaticMesh>(nullptr, ShaftPath))
+    {
+        VisualMesh->SetStaticMesh(Shaft);
+        VisualMesh->SetRelativeRotation(FRotator(90.f, 0.f, 0.f));
+        VisualMesh->SetRelativeScale3D(FVector(.052f, .052f, .77f));
+        VisualMesh->SetRelativeLocation(FVector(-13.f, 0.f, 0.f));
+    }
+}
+
 void AKapsEnemyProjectile::InitializeProjectile(
     float InDamage,
     float InSpeed,

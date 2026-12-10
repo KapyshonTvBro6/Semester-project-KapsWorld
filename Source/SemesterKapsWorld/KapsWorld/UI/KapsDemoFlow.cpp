@@ -120,7 +120,7 @@ void UKapsDemoFlow::Tick(float DeltaTime)
 	}
 	if (Screen != EKapsDemoScreen::Playing) return;
 	auto* Loot = GetWorld()->GetGameInstance()->GetSubsystem<UKapsLootSubsystem>();
-    if (PC->WasInputKeyJustPressed(EKeys::E) && !ItemPanel && PC->GetPawn())
+    if (PC->WasInputKeyJustPressed(EKeys::E) && !ItemPanel && !IsWoodcutting() && PC->GetPawn())
     {
         TArray<AActor*> Nearby;
         PC->GetPawn()->GetOverlappingActors(Nearby, AKapsLootChest::StaticClass());
@@ -138,7 +138,7 @@ void UKapsDemoFlow::Tick(float DeltaTime)
         if (ItemPanel) CloseItemPanel();
         else OpenItemPanel(TEXT("Inventory"));
     }
-    if (PC->WasInputKeyJustPressed(EKeys::Q))
+    if (!IsWoodcutting() && PC->WasInputKeyJustPressed(EKeys::Q))
         NotifyPickup(FText::FromString(Loot->DrinkPotion(PC->GetCharacter()) ? TEXT("Зелье выпито · здоровье восстановлено") :
             Loot->GetPotionCount() == 0 ? TEXT("В слоте нет зелий") : TEXT("Здоровье уже полное")));
     ElapsedSinceSample += DeltaTime;
@@ -534,8 +534,14 @@ void UKapsDemoWidget::PanelSelection(FString Selected, ESelectInfo::Type Reason)
     const FName Id = PanelIds[Index];
     const auto* Row = Loot->FindSword(Id);
     auto* Icon = CastChecked<UImage>(GetWidgetFromName(TEXT("ItemIcon")));
-    if (Row) Icon->SetBrushFromTexture(Row->Icon.LoadSynchronous());
-    Icon->SetVisibility(Row ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
+    auto* Texture = Row ? Row->Icon.LoadSynchronous() : nullptr;
+    if (PanelKind == TEXT("Trainer"))
+    {
+        const TCHAR* Art = Id == TEXT("Health") ? TEXT("MaxHealth") : Id == TEXT("Strength") ? TEXT("Strength") : TEXT("Endurance");
+        Texture = LoadObject<UTexture2D>(nullptr, *FString::Printf(TEXT("/Game/KapsWorld/UI/Art/T_%s.T_%s"), Art, Art));
+    }
+    if (Texture) Icon->SetBrushFromTexture(Texture);
+    Icon->SetVisibility(Texture ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
     FString Details;
     if (Row)
     {
@@ -636,6 +642,8 @@ void UKapsDemoWidget::ShowPickup(const FText& Message, FName Icon)
         {
             const auto* Row=GetGameInstance()->GetSubsystem<UKapsLootSubsystem>()->FindSword(Icon);
             UTexture2D* Tex=Row ? Row->Icon.LoadSynchronous() : nullptr;
+            if (!Tex && (Icon == TEXT("Coin") || Icon == TEXT("Silver")))
+                Tex = LoadObject<UTexture2D>(nullptr, TEXT("/Game/KapsWorld/UI/Art/T_SilverCoins.T_SilverCoins"));
             if (!Tex) Tex=LoadObject<UTexture2D>(nullptr,*(TEXT("/Game/KapsWorld/UI/Art/T_")+Icon.ToString()));
             Image->SetVisibility(Tex ? ESlateVisibility::HitTestInvisible : ESlateVisibility::Collapsed);
             if (Tex) Image->SetBrushFromTexture(Tex);
@@ -674,7 +682,7 @@ void UKapsDemoWidget::RefreshPrompt()
             if (Chest->CanCollect(Player)) Candidate = FText::FromString(TEXT("E — забрать всё"));
         }
         else if (A->GetClass()->GetName().StartsWith(TEXT("BP_GuildQuestNPC")))
-            Candidate = FText::Format(FText::FromString(TEXT("E — поговорить · {0}")), GetGameInstance()->GetSubsystem<UKapsSideQuestSubsystem>()->GetGuildDialogue());
+            Candidate = FText::FromString(TEXT("E — поговорить · Гильдия"));
         else if (auto* T = A->FindComponentByClass<UTextRenderComponent>(); T && T->IsVisible())
             Candidate = T->Text;
         if (!Candidate.IsEmpty()) { Prompt = Candidate; Best = Distance; }
@@ -756,6 +764,7 @@ void UKapsDemoWidget::RefreshVitals()
 	}
 
 	RefreshPrompt();
+    RefreshQuestTracker();
 	if (ProgressLabel)
 	{
 		UGameInstance* GameInstance = GetGameInstance();

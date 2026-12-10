@@ -92,7 +92,7 @@ void AKapsDashEnemy::EndDash()
         if (GetWorld()->LineTraceSingleByChannel(Block, GetActorLocation(), Victim->GetActorLocation(), ECC_Visibility, Query)
             && Block.GetActor() != Victim) continue;
         Damaged.Add(Victim);
-        UGameplayStatics::ApplyDamage(Victim, DashDamage, GetController(), this, nullptr);
+        UGameplayStatics::ApplyDamage(Victim, ResolveAttackDamage(DashDamage), GetController(), this, nullptr);
     }
 
     bIsDashing = false;
